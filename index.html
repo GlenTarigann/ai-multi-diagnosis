@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Multi-Diagnosis — Project Glen Vian Agus Cahya Tarigan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+</head>
+<body>
+  <!-- Subtle minimalist background ornaments -->
+  <div class="ornament ornament-top-right" aria-hidden="true">
+    <svg width="340" height="340" viewBox="0 0 340 340" fill="none">
+      <circle cx="260" cy="80" r="140" stroke="#2F6C80" stroke-opacity="0.09" stroke-width="1" />
+      <circle cx="260" cy="80" r="96" stroke="#80472B" stroke-opacity="0.09" stroke-width="1" stroke-dasharray="4 6" />
+      <line x1="120" y1="80" x2="340" y2="80" stroke="#2F6C80" stroke-opacity="0.07" stroke-width="1" />
+      <line x1="260" y1="0" x2="260" y2="220" stroke="#2F6C80" stroke-opacity="0.07" stroke-width="1" />
+    </svg>
+  </div>
+  <div class="ornament ornament-bottom-left" aria-hidden="true">
+    <svg width="260" height="260" viewBox="0 0 260 260" fill="none">
+      <circle cx="40" cy="220" r="120" stroke="#80472B" stroke-opacity="0.08" stroke-width="1" />
+      <circle cx="40" cy="220" r="72" stroke="#2F6C80" stroke-opacity="0.08" stroke-width="1" />
+    </svg>
+  </div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v18M3 12h18" />
+            <circle cx="12" cy="12" r="5" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-eyebrow">Project Glen Vian Agus Cahya Tarigan</div>
+          <h1>AI Multi-Diagnosis</h1>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="global-status" class="status-pill status-loading">Memuat manifest model...</span>
+        <span class="meta-badge">On-Device AI · ONNX</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Minimalist Intro Bar -->
+    <section class="intro-strip">
+      <div class="intro-text">
+        <p class="intro-lead">
+          Sistem klasifikasi citra berbasis <strong>Convolutional Neural Network</strong> untuk deteksi
+          <span>Pneumonia</span>, <span>Diabetic Retinopathy</span>, dan <span>Penyakit Daun Tanaman</span> — berjalan langsung di browser tanpa menyimpan foto pengguna ke server.
+        </p>
+      </div>
+      <div class="palette-dots" aria-hidden="true" title="Color Theme">
+        <span style="background:#2F6C80"></span>
+        <span style="background:#80472B"></span>
+        <span style="background:#F5FCFF; border:1px solid rgba(47,108,128,0.25)"></span>
+        <span style="background:#F5FFFB; border:1px solid rgba(47,108,128,0.25)"></span>
+      </div>
+    </section>
+
+    <!-- 1. Model Selector -->
+    <section aria-label="Pilih Model AI">
+      <div class="section-header">
+        <div class="section-title-group">
+          <span class="step-num">01</span>
+          <h2>Pilih Modul Diagnosis</h2>
+        </div>
+        <span class="muted">Pilih domain citra yang ingin dianalisis</span>
+      </div>
+      <div id="model-cards" class="model-grid"></div>
+    </section>
+
+    <!-- 2 & 3. Workspace -->
+    <section class="workspace-grid">
+      <!-- Left: Upload -->
+      <div class="card card-upload">
+        <div class="card-header">
+          <div class="section-title-group">
+            <span class="step-num">02</span>
+            <div>
+              <h2 id="active-model-title">Upload Citra</h2>
+              <p id="active-model-desc" class="muted">Pilih modul terlebih dahulu.</p>
+            </div>
+          </div>
+          <span id="active-model-meta" class="meta-badge">—</span>
+        </div>
+
+        <!-- Dropzone -->
+        <div id="dropzone" class="dropzone" tabindex="0">
+          <input id="file-input" type="file" accept="image/*" hidden />
+          <div id="dropzone-empty" class="dropzone-empty">
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+            </div>
+            <p class="dropzone-primary">Tarik &amp; lepas citra di sini, atau <span>pilih berkas</span></p>
+            <p id="upload-hint" class="muted">Format JPG, JPEG, atau PNG</p>
+          </div>
+          <div id="preview-wrapper" class="preview-wrapper hidden">
+            <img id="image-preview" alt="Preview gambar yang diupload" />
+            <div class="preview-caption">
+              <span id="file-name-label">—</span>
+              <button id="btn-clear-file" class="btn btn-tiny btn-warm-ghost" type="button">Ganti Gambar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button id="btn-predict" class="btn btn-primary btn-full" disabled>
+            Analisis &amp; Prediksi
+          </button>
+        </div>
+        <div id="error-banner" class="error-banner hidden"></div>
+      </div>
+
+      <!-- Right: Result -->
+      <div class="card card-result">
+        <div class="card-header">
+          <div class="section-title-group">
+            <span class="step-num">03</span>
+            <div>
+              <h2>Hasil Analisis</h2>
+              <p class="muted">Prediksi kelas &amp; tingkat keyakinan model</p>
+            </div>
+          </div>
+          <span id="inference-time" class="meta-badge hidden">—</span>
+        </div>
+
+        <!-- Empty -->
+        <div id="result-empty" class="result-empty">
+          <div class="result-empty-icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+          </div>
+          <p>Unggah citra pada panel kiri lalu klik <strong>Analisis &amp; Prediksi</strong> untuk melihat hasil klasifikasi.</p>
+        </div>
+
+        <!-- Loading -->
+        <div id="result-loading" class="result-empty hidden">
+          <div class="spinner"></div>
+          <p id="loading-text">Memproses inferensi CNN di browser...</p>
+        </div>
+
+        <!-- Output -->
+        <div id="result-content" class="result-content hidden">
+          <div id="result-hero" class="result-hero">
+            <div class="result-hero-top">
+              <span id="result-badge" class="diagnosis-badge">—</span>
+              <span id="result-input-info" class="mono small muted">—</span>
+            </div>
+            <h3 id="result-label">—</h3>
+            <div class="confidence-row">
+              <span>Tingkat Keyakinan</span>
+              <strong id="result-confidence" class="mono">0%</strong>
+            </div>
+            <div class="progress-track progress-lg">
+              <div id="result-confidence-bar" class="progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Extra Binary Screening Metric (DR) -->
+          <div id="extra-metric-box" class="extra-metric hidden">
+            <span id="extra-metric-label">—</span>
+            <strong id="extra-metric-value" class="mono">0%</strong>
+          </div>
+
+          <!-- Top-K Probabilities -->
+          <div class="sub-section">
+            <h4>Distribusi Probabilitas</h4>
+            <div id="topk-list" class="topk-list"></div>
+          </div>
+
+          <!-- Interpretation -->
+          <div class="interpretation-box">
+            <h4>Interpretasi &amp; Rekomendasi</h4>
+            <p id="interp-summary"></p>
+            <p id="interp-rec" class="interp-rec"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Session History -->
+    <section class="card history-section">
+      <div class="card-header">
+        <div class="section-title-group">
+          <span class="step-num">04</span>
+          <div>
+            <h2>Riwayat Analisis</h2>
+            <p class="muted">Daftar prediksi terakhir pada sesi ini</p>
+          </div>
+        </div>
+        <button id="btn-clear-history" class="btn btn-tiny btn-ghost" type="button">Bersihkan</button>
+      </div>
+      <div id="history-list" class="history-grid">
+        <p class="muted small">Belum ada riwayat analisis.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span class="footer-brand">Project Glen Vian Agus Cahya Tarigan</span>
+      <span class="muted">Hasil analisis AI bersifat pendukung keputusan dan bukan pengganti pemeriksaan dokter atau ahli agronomi.</span>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
