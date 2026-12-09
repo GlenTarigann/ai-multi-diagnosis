@@ -1,20 +1,169 @@
 // 100% Client-Side CNN Inference using ONNX Runtime Web (Zero Backend Required)
 if (window.ort) {
   ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
-  ort.env.wasm.numThreads = 1; // Universal compatibility without COOP/COEP headers
+  ort.env.wasm.numThreads = 1;
 }
 
+// =========================================================================
+// Interactive Minimalist Neural Constellation Background (Adobe .ase Theme)
+// =========================================================================
+(function initInteractiveBackground() {
+  const canvas = document.getElementById("bg-canvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+
+  let width = 0;
+  let height = 0;
+  let particles = [];
+  let ripples = [];
+  const pointer = { x: -9999, y: -9999, active: false };
+
+  const COLORS = {
+    teal: "47, 108, 128",       // #2F6C80
+    terracotta: "128, 71, 43",  // #80472B
+    sky: "245, 252, 255",       // #F5FCFF
+    mint: "245, 255, 251",      // #F5FFFB
+  };
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const targetCount = Math.max(24, Math.min(54, Math.floor((width * height) / 28000)));
+    if (particles.length !== targetCount) {
+      particles = Array.from({ length: targetCount }, (_, i) => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.42,
+        vy: (Math.random() - 0.5) * 0.42,
+        r: 1.8 + Math.random() * 2.2,
+        tone: i % 3 === 0 ? COLORS.terracotta : COLORS.teal,
+      }));
+    }
+  }
+
+  window.addEventListener("resize", resize);
+  window.addEventListener("mousemove", (e) => {
+    pointer.x = e.clientX;
+    pointer.y = e.clientY;
+    pointer.active = true;
+  });
+  window.addEventListener("mouseleave", () => {
+    pointer.active = false;
+  });
+  window.addEventListener("click", (e) => {
+    ripples.push({ x: e.clientX, y: e.clientY, r: 8, maxR: 130, alpha: 0.24 });
+    if (ripples.length > 6) ripples.shift();
+  });
+
+  function animate() {
+    ctx.clearRect(0, 0, width, height);
+
+    // Soft ambient cursor glow in sky/mint palette
+    if (pointer.active) {
+      const grad = ctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 190);
+      grad.addColorStop(0, `rgba(${COLORS.teal}, 0.08)`);
+      grad.addColorStop(0.5, `rgba(${COLORS.terracotta}, 0.03)`);
+      grad.addColorStop(1, "rgba(255, 249, 246, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(pointer.x, pointer.y, 190, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Subtle click ripples
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const rp = ripples[i];
+      rp.r += 2.6;
+      rp.alpha *= 0.96;
+      if (rp.r >= rp.maxR || rp.alpha < 0.01) {
+        ripples.splice(i, 1);
+        continue;
+      }
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(${COLORS.teal}, ${rp.alpha.toFixed(3)})`;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+
+    // Update & draw neural particles
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+
+      if (p.x < 0 || p.x > width) p.vx *= -1;
+      if (p.y < 0 || p.y > height) p.vy *= -1;
+
+      // Gentle magnetic response near cursor
+      if (pointer.active) {
+        const dx = pointer.x - p.x;
+        const dy = pointer.y - p.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 20 && dist < 170) {
+          p.x += (dx / dist) * 0.25;
+          p.y += (dy / dist) * 0.25;
+        }
+        if (dist < 155) {
+          const a = (1 - dist / 155) * 0.22;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(pointer.x, pointer.y);
+          ctx.strokeStyle = `rgba(${COLORS.terracotta}, ${a.toFixed(3)})`;
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+        }
+      }
+
+      // Connect nearby nodes
+      for (let j = i + 1; j < particles.length; j++) {
+        const q = particles[j];
+        const dist = Math.hypot(p.x - q.x, p.y - q.y);
+        if (dist < 135) {
+          const a = (1 - dist / 135) * 0.14;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(q.x, q.y);
+          ctx.strokeStyle = `rgba(${COLORS.teal}, ${a.toFixed(3)})`;
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+        }
+      }
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${p.tone}, 0.28)`;
+      ctx.fill();
+    }
+
+    requestAnimationFrame(animate);
+  }
+
+  resize();
+  animate();
+})();
+
+// =========================================================================
+// AI Multi-Diagnosis Application Logic
+// =========================================================================
 const MODEL_SVG_ICONS = {
-  pneumonia: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+  pneumonia: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
     <path d="M12 4v9" />
     <path d="M12 9c-2 0-4-1.5-5.5-1.5C4.5 7.5 3 9.5 3 13c0 4 1.5 7 4 7 2 0 3-1.5 3-4v-5" />
     <path d="M12 9c2 0 4-1.5 5.5-1.5C19.5 7.5 21 9.5 21 13c0 4-1.5 7-4 7-2 0-3-1.5-3-4v-5" />
   </svg>`,
-  diabetic_retinopathy: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+  diabetic_retinopathy: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
     <path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z" />
     <circle cx="12" cy="12" r="3" />
   </svg>`,
-  plantvillage: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+  plantvillage: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
     <path d="M11 20A7 7 0 0 1 4 13C4 7 10 3 20 3c0 10-4 17-9 17z" />
     <path d="M4 20c3-3 7-7 13-11" />
   </svg>`,
@@ -26,23 +175,23 @@ const MODEL_META = [
     name: "Pneumonia Detection",
     subtitle: "Chest X-Ray Radiograph",
     task_type: "binary",
-    description: "Mendeteksi indikasi infeksi Pneumonia atau kondisi paru-paru Normal dari citra Chest X-Ray.",
+    description: "Deteksi Pneumonia atau paru-paru Normal dari citra Chest X-Ray.",
     upload_hint: "Unggah gambar Chest X-Ray (JPG, JPEG, atau PNG)",
   },
   {
     key: "diabetic_retinopathy",
     name: "Diabetic Retinopathy",
-    subtitle: "Retinal Fundus — 5 Stadium",
+    subtitle: "Fundus Retina — 5 Stadium",
     task_type: "multiclass",
-    description: "Mengklasifikasikan citra fundus retina berwarna ke 5 tingkat keparahan Diabetic Retinopathy.",
+    description: "Klasifikasi 5 stadium keparahan Diabetic Retinopathy dari citra fundus retina.",
     upload_hint: "Unggah gambar Fundus Retina berwarna (PNG atau JPG)",
   },
   {
     key: "plantvillage",
     name: "PlantVillage Disease",
-    subtitle: "Penyakit Daun Tanaman — 38 Kelas",
+    subtitle: "Penyakit Daun — 38 Kelas",
     task_type: "multiclass",
-    description: "Mengidentifikasi 38 kombinasi spesies tanaman & penyakit daun (14 spesies, 26 penyakit + 12 sehat).",
+    description: "Identifikasi 38 kombinasi spesies tanaman & penyakit daun dari foto daun RGB.",
     upload_hint: "Unggah foto daun tanaman berwarna (JPG atau PNG)",
   },
 ];
@@ -144,7 +293,7 @@ function buildInterpretation(modelKey, topLabel, confidence, probsMap) {
         ? "Citra X-Ray tidak menunjukkan indikasi infiltrat pneumonia yang signifikan menurut model CNN."
         : "Model mendeteksi pola yang konsisten dengan Pneumonia pada citra X-Ray dada.",
       recommendation: isHealthy
-        ? "Tetap konfirmasi dengan dokter atau tenaga radiologi bila pasien memiliki gejala klinis (batuk, demam, sesak)."
+        ? "Tetap konfirmasi dengan dokter atau radiologi bila pasien memiliki gejala klinis."
         : "Segera lakukan evaluasi klinis dan pemeriksaan lanjutan oleh dokter spesialis paru / radiologi.",
     };
   }
@@ -164,8 +313,8 @@ function buildInterpretation(modelKey, topLabel, confidence, probsMap) {
       badge: isHealthy ? "Retina Sehat (No DR)" : `Terindikasi DR (${topLabel.replaceAll("_", " ")})`,
       summary: notes[topLabel] || `Prediksi kelas: ${topLabel}.`,
       recommendation: isHealthy
-        ? "Lanjutkan kontrol gula darah rutin dan skrining fundus mata berkala setiap tahun."
-        : "Disarankan berkonsultasi dengan dokter spesialis mata (oftalmolog) untuk pemeriksaan fundus menyeluruh.",
+        ? "Lanjutkan kontrol gula darah rutin dan skrining fundus berkala setiap tahun."
+        : "Disarankan berkonsultasi dengan dokter spesialis mata (oftalmolog) untuk pemeriksaan menyeluruh.",
       extra_metric: {
         label: "Probabilitas Skrining Biner (Ada Indikasi DR)",
         value: Number((drRisk * 100).toFixed(2)),
@@ -181,11 +330,11 @@ function buildInterpretation(modelKey, topLabel, confidence, probsMap) {
     status: isHealthy ? "healthy" : "warning",
     badge: isHealthy ? `${crop} — Sehat` : `${crop} — ${condition}`,
     summary: isHealthy
-      ? `Daun ${crop} terklasifikasi dalam kondisi sehat dengan keyakinan ${(confidence * 100).toFixed(1)}%.`
-      : `Terdeteksi gejala penyakit '${condition}' pada daun ${crop} dengan keyakinan ${(confidence * 100).toFixed(1)}%.`,
+      ? `Daun ${crop} terklasifikasi sehat dengan keyakinan ${(confidence * 100).toFixed(1)}%.`
+      : `Terdeteksi gejala '${condition}' pada daun ${crop} dengan keyakinan ${(confidence * 100).toFixed(1)}%.`,
     recommendation: isHealthy
       ? "Pertahankan pemupukan berimbang, drainase baik, dan pemantauan rutin."
-      : "Isolasi daun/tanaman terinfeksi, kurangi kelembapan berlebih, dan lakukan pengendalian sesuai patogen penyebabnya.",
+      : "Isolasi daun terinfeksi, kurangi kelembapan berlebih, dan lakukan pengendalian sesuai patogennya.",
   };
 }
 
@@ -197,19 +346,16 @@ function renderModelCards() {
     btn.className = "model-card" + (m.key === state.activeKey ? " active" : "");
     const cached = Boolean(state.sessions[m.key]);
     btn.innerHTML = `
-      <div class="model-card-top">
+      <div class="model-card-row">
         <span class="model-icon-box">${MODEL_SVG_ICONS[m.key] || ""}</span>
-        <span class="status-pill ${m.ready ? "status-ready" : "status-partial"}">
-          ${cached ? "● Aktif di Memori" : (m.ready ? "● Siap" : "○ Tidak Tersedia")}
-        </span>
-      </div>
-      <div>
-        <h3>${m.name}</h3>
-        <div class="model-card-sub">${m.subtitle}</div>
+        <div class="model-card-info">
+          <h3>${m.name}</h3>
+          <div class="model-card-sub">${m.subtitle}</div>
+        </div>
       </div>
       <div class="model-card-foot">
-        <span>${m.labels.length} kelas · ${m.height}×${m.width}×${m.channels}</span>
-        <span>${m.size_mb} MB</span>
+        <span>${m.labels.length} kls · ${m.height}×${m.width}</span>
+        <span class="dot-ready">${cached ? "● Aktif" : `● ${m.size_mb} MB`}</span>
       </div>
     `;
     btn.addEventListener("click", () => {
@@ -225,7 +371,7 @@ function renderModelCards() {
 function renderActiveModelPanel() {
   const m = getActiveModel();
   if (!m) return;
-  els.activeTitle.textContent = `Upload Citra — ${m.name}`;
+  els.activeTitle.textContent = m.name;
   els.activeDesc.textContent = m.description;
   els.activeMeta.textContent = `${m.labels.length} kelas · ${m.height}×${m.width}×${m.channels}`;
   els.uploadHint.textContent = m.upload_hint;
@@ -281,12 +427,10 @@ function preprocessImageToTensor(img, height, width, channels) {
 
   const floatData = new Float32Array(height * width * channels);
   if (channels === 1) {
-    // OpenCV BT.601 grayscale formula: 0.299*R + 0.587*G + 0.114*B
     for (let i = 0, p = 0; i < data.length; i += 4, p += 1) {
       floatData[p] = (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255.0;
     }
   } else {
-    // RGB [0..1] in NHWC layout
     for (let i = 0, p = 0; i < data.length; i += 4, p += 3) {
       floatData[p] = data[i] / 255.0;
       floatData[p + 1] = data[i + 1] / 255.0;
@@ -366,7 +510,7 @@ function renderHistory() {
       <img src="${entry.thumb}" alt="${entry.predicted_label}" />
       <div class="history-meta">
         <strong>${entry.predicted_label}</strong>
-        <span>Keyakinan ${entry.confidence.toFixed(1)}% · ${entry.time}</span>
+        <span>${entry.confidence.toFixed(1)}% · ${entry.time}</span>
         <span>${entry.model_name}</span>
       </div>
     `;
@@ -502,7 +646,6 @@ async function initApp() {
   }
 }
 
-// Event listeners
 els.btnPredict.addEventListener("click", runPrediction);
 
 els.dropzone.addEventListener("click", (e) => {
