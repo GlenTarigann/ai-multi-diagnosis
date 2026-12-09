@@ -57,6 +57,13 @@ const state = {
   selectedFile: null,
   previewUrl: null,
   history: [],
+  lastResult: null,
+  lastWeather: null,
+};
+
+const INTEGRATIONS = window.AI_DIAGNOSIS_INTEGRATIONS || {
+  BOTPRESS_CHAT_URL: "",
+  DEFAULT_WEATHER_CITY: "Bandung",
 };
 
 const els = {
@@ -94,6 +101,29 @@ const els = {
   interpRec: document.getElementById("interp-rec"),
   historyList: document.getElementById("history-list"),
   btnClearHistory: document.getElementById("btn-clear-history"),
+  // Day 10 Integration elements
+  weatherCard: document.getElementById("weather-agronomy-card"),
+  weatherCityInput: document.getElementById("weather-city-input"),
+  btnFetchWeather: document.getElementById("btn-fetch-weather"),
+  weatherStatus: document.getElementById("weather-status"),
+  weatherResult: document.getElementById("weather-result"),
+  wTemp: document.getElementById("w-temp"),
+  wHumidity: document.getElementById("w-humidity"),
+  wCond: document.getElementById("w-cond"),
+  wAdvice: document.getElementById("w-advice"),
+  btnAskAssistant: document.getElementById("btn-ask-assistant"),
+  followupStatus: document.getElementById("followup-status"),
+  btnOpenAssistant: document.getElementById("btn-open-assistant"),
+  assistantFab: document.getElementById("assistant-fab"),
+  assistantDrawer: document.getElementById("assistant-drawer"),
+  btnCloseAssistant: document.getElementById("btn-close-assistant"),
+  assistantContextBar: document.getElementById("assistant-context-bar"),
+  assistantContextLabel: document.getElementById("assistant-context-label"),
+  btnCopyContext: document.getElementById("btn-copy-context"),
+  botpressIframe: document.getElementById("botpress-iframe"),
+  botpressSetupNotice: document.getElementById("botpress-setup-notice"),
+  botpressTempUrl: document.getElementById("botpress-temp-url"),
+  btnLoadBotpressTemp: document.getElementById("btn-load-botpress-temp"),
 };
 
 function getActiveModel() {
@@ -349,6 +379,37 @@ function renderResult(data) {
 
   els.interpSummary.textContent = interp.summary || "";
   els.interpRec.textContent = interp.recommendation ? `Rekomendasi: ${interp.recommendation}` : "";
+
+  // Simpan hasil terakhir untuk Botpress dan Tool Cuaca PlantVillage
+  state.lastResult = data;
+  state.lastWeather = null;
+  if (els.followupStatus) {
+    els.followupStatus.classList.add("hidden");
+    els.followupStatus.textContent = "";
+  }
+
+  // Update konteks bar di Botpress Drawer
+  if (els.assistantContextBar && els.assistantContextLabel) {
+    els.assistantContextLabel.textContent = `${data.model_name}: ${data.predicted_label} (${data.confidence.toFixed(1)}%)`;
+    els.assistantContextBar.classList.remove("hidden");
+  }
+
+  // Tampilkan Kartu Cuaca Agronomi khusus saat modul PlantVillage aktif
+  if (els.weatherCard) {
+    if (data.model_key === "plantvillage") {
+      els.weatherCard.classList.remove("hidden");
+      if (els.weatherResult) els.weatherResult.classList.add("hidden");
+      if (els.weatherStatus) {
+        els.weatherStatus.textContent = "Cek cuaca lokal untuk saran perawatan tanaman yang kontekstual.";
+        els.weatherStatus.classList.remove("hidden");
+      }
+      if (els.weatherCityInput && !els.weatherCityInput.value.trim()) {
+        els.weatherCityInput.value = INTEGRATIONS.DEFAULT_WEATHER_CITY || "Bandung";
+      }
+    } else {
+      els.weatherCard.classList.add("hidden");
+    }
+  }
 }
 
 function renderHistory() {
@@ -426,6 +487,9 @@ async function runPrediction() {
     const topK = ranked.slice(0, 5);
 
     const resultPayload = {
+      model_key: active.key,
+      model_name: active.name,
+      raw_label: topRawLabel,
       predicted_label: formatLabel(active.key, topRawLabel),
       confidence: Number((topConf * 100).toFixed(2)),
       inference_time_ms: elapsedMs,
@@ -538,4 +602,273 @@ els.btnClearHistory.addEventListener("click", () => {
   renderHistory();
 });
 
+// =========================================================================
+// Day 10 Integrations: Weather Tool (Module 35) & Botpress AI Assistant
+// =========================================================================
+function setFollowupStatus(msg) {
+  if (!els.followupStatus) return;
+  els.followupStatus.textContent = msg;
+  els.followupStatus.classList.remove("hidden");
+}
+
+function buildDiagnosisPrompt() {
+  const r = state.lastResult;
+  if (!r) {
+    return "Halo AI Diagnosis Assistant, saya ingin bertanya tentang modul Pneumonia, Diabetic Retinopathy, atau PlantVillage pada aplikasi AI Multi-Diagnosis.";
+  }
+  const weatherLine = state.lastWeather
+    ? ` Kondisi cuaca lokal di ${state.lastWeather.city}: ${state.lastWeather.tempC}°C, kelembapan ${state.lastWeather.humidity}%, ${state.lastWeather.desc}.`
+    : "";
+  return (
+    `Halo AI Assistant, saya baru saja menjalankan analisis di AI Multi-Diagnosis.\n` +
+    `- Modul: ${r.model_name}\n` +
+    `- Hasil Prediksi: ${r.predicted_label}\n` +
+    `- Tingkat Keyakinan: ${r.confidence.toFixed(2)}%${weatherLine}\n` +
+    `Bisa jelaskan arti hasil ini, gejala utama, dan langkah tindak lanjut yang disarankan?`
+  );
+}
+
+async function copyTextSafe(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  }
+}
+
+// --- 1. Botpress AI Diagnosis Assistant Drawer ---
+function loadBotpressUrl(url) {
+  const cleanUrl = (url || "").trim();
+  if (!cleanUrl || !els.botpressIframe || !els.botpressSetupNotice) return false;
+  els.botpressIframe.src = cleanUrl;
+  els.botpressIframe.classList.remove("hidden");
+  els.botpressSetupNotice.classList.add("hidden");
+  return true;
+}
+
+function toggleAssistantDrawer(forceOpen) {
+  if (!els.assistantDrawer || !els.assistantFab) return;
+  const shouldOpen = typeof forceOpen === "boolean"
+    ? forceOpen
+    : els.assistantDrawer.classList.contains("hidden");
+  if (shouldOpen) {
+    els.assistantDrawer.classList.remove("hidden");
+    els.assistantFab.classList.add("hidden");
+  } else {
+    els.assistantDrawer.classList.add("hidden");
+    els.assistantFab.classList.remove("hidden");
+  }
+}
+
+if (els.btnOpenAssistant) {
+  els.btnOpenAssistant.addEventListener("click", () => toggleAssistantDrawer(true));
+}
+if (els.assistantFab) {
+  els.assistantFab.addEventListener("click", () => toggleAssistantDrawer(true));
+}
+if (els.btnCloseAssistant) {
+  els.btnCloseAssistant.addEventListener("click", () => toggleAssistantDrawer(false));
+}
+if (els.btnLoadBotpressTemp) {
+  els.btnLoadBotpressTemp.addEventListener("click", () => {
+    const url = els.botpressTempUrl ? els.botpressTempUrl.value.trim() : "";
+    if (!url.startsWith("http")) {
+      alert("Masukkan URL Botpress yang valid (diawali https://).");
+      return;
+    }
+    loadBotpressUrl(url);
+  });
+}
+if (els.btnCopyContext) {
+  els.btnCopyContext.addEventListener("click", async () => {
+    const ok = await copyTextSafe(buildDiagnosisPrompt());
+    els.btnCopyContext.textContent = ok ? "Tersalin!" : "Gagal Salin";
+    setTimeout(() => {
+      els.btnCopyContext.textContent = "Salin Prompt";
+    }, 2000);
+  });
+}
+if (els.btnAskAssistant) {
+  els.btnAskAssistant.addEventListener("click", async () => {
+    await copyTextSafe(buildDiagnosisPrompt());
+    toggleAssistantDrawer(true);
+    setFollowupStatus("Prompt hasil diagnosis disalin ke clipboard — langsung paste di chat AI Assistant.");
+  });
+}
+
+// --- 2. Tool Cuaca Agronomi (Pola Module 35: wttr.in + fallback Open-Meteo) ---
+function buildAgronomyAdvice(rawLabel, weather) {
+  const lbl = (rawLabel || "").toLowerCase();
+  const temp = Number(weather.tempC);
+  const hum = Number(weather.humidity);
+  const descLower = (weather.desc || "").toLowerCase();
+  const isRainy = /(rain|drizzle|shower|storm|thunder|hujan|gerimis)/.test(descLower);
+  const isFungal = /(blight|rust|mold|mildew|spot|scab|rot|scorch|esca)/.test(lbl);
+  const isBacterial = /(bacterial|haunglongbing|greening)/.test(lbl);
+  const isMite = /(mite|spider)/.test(lbl);
+  const isHealthy = lbl.includes("healthy");
+
+  if (isHealthy) {
+    if (hum >= 80 || isRainy) {
+      return `Daun terpantau sehat, namun kelembapan tinggi (${hum}%) / hujan di ${weather.city} meningkatkan risiko jamur preventif. Pastikan drainase baik dan hindari penyiraman daun di sore/malam hari.`;
+    }
+    if (temp >= 32) {
+      return `Daun terpantau sehat. Suhu cukup panas (${temp}°C) di ${weather.city} — jaga kelembapan tanah dengan penyiraman pagi/sore dan mulsa organik.`;
+    }
+    return `Daun terpantau sehat dan cuaca di ${weather.city} (${temp}°C, RH ${hum}%) cukup kondusif. Lanjutkan pemupukan berimbang dan inspeksi rutin mingguan.`;
+  }
+
+  if (isFungal) {
+    if (hum >= 75 || isRainy) {
+      return `Waspada tinggi! Penyakit jamur berkembang cepat pada kelembapan ${hum}%${isRainy ? " dan kondisi hujan/gerimis" : ""} di ${weather.city}. Pangkas daun terinfeksi, perbaiki sirkulasi udara, dan aplikasikan fungisida setelah hujan reda agar tidak tercuci.`;
+    }
+    return `Cuaca relatif lebih kering (RH ${hum}%, ${temp}°C) di ${weather.city}, membantu memperlambat spora jamur. Waktu yang baik untuk memangkas daun sakit dan melakukan penyemprotan fungisida preventif pagi/sore hari.`;
+  }
+
+  if (isBacterial) {
+    if (isRainy || hum >= 75) {
+      return `Percikan air hujan & kelembapan tinggi (${hum}%) mempercepat penularan bakteri antar daun. Hindari aktivitas pemangkasan saat daun basah dan pisahkan tanaman terinfeksi.`;
+    }
+    return `Lakukan sanitasi alat kebun, buang daun terinfeksi, dan hindari penyiraman dari atas tajuk (overhead watering) agar bakteri tidak menyebar.`;
+  }
+
+  if (isMite) {
+    if (temp >= 30 && hum <= 60) {
+      return `Cuaca panas (${temp}°C) dan kering (RH ${hum}%) di ${weather.city} memicu ledakan hama tungau. Semprot bagian bawah daun dengan air lembut atau neem oil/akarisida di sore hari.`;
+    }
+    return `Periksa permukaan bawah daun secara berkala dan aplikasikan minyak nimba (neem oil) atau akarisida sesuai dosis anjuran.`;
+  }
+
+  return `Dengan cuaca ${weather.desc} (${temp}°C, RH ${hum}%) di ${weather.city}, isolasi bagian tanaman yang bergejala, kendalikan serangga vektor, dan konsultasikan langkah pengendalian ke penyuluh pertanian.`;
+}
+
+async function fetchWeatherFromWttr(city) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 7000);
+  try {
+    const res = await fetch(`https://wttr.in/${encodeURIComponent(city)}?format=j1`, {
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const cur = data.current_condition && data.current_condition[0];
+    if (!cur) throw new Error("Data wttr.in kosong");
+    return {
+      city,
+      source: "wttr.in",
+      tempC: cur.temp_C,
+      feelsLikeC: cur.FeelsLikeC,
+      humidity: cur.humidity,
+      desc: (cur.weatherDesc && cur.weatherDesc[0] && cur.weatherDesc[0].value) || "Clear",
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchWeatherFromOpenMeteo(city) {
+  const geoRes = await fetch(
+    `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`
+  );
+  if (!geoRes.ok) throw new Error("Geocoding gagal");
+  const geo = await geoRes.json();
+  if (!geo.results || !geo.results.length) throw new Error(`Kota "${city}" tidak ditemukan.`);
+  const loc = geo.results[0];
+  const wxRes = await fetch(
+    `https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code`
+  );
+  if (!wxRes.ok) throw new Error("Forecast Open-Meteo gagal");
+  const wx = await wxRes.json();
+  const c = wx.current;
+  const codeMap = {
+    0: "Clear sky",
+    1: "Mainly clear",
+    2: "Partly cloudy",
+    3: "Overcast",
+    45: "Fog",
+    51: "Light drizzle",
+    53: "Moderate drizzle",
+    61: "Slight rain",
+    63: "Moderate rain",
+    65: "Heavy rain",
+    80: "Rain showers",
+    95: "Thunderstorm",
+  };
+  return {
+    city: loc.name,
+    source: "Open-Meteo",
+    tempC: Math.round(c.temperature_2m),
+    feelsLikeC: Math.round(c.apparent_temperature),
+    humidity: Math.round(c.relative_humidity_2m),
+    desc: codeMap[c.weather_code] || "Cloudy",
+  };
+}
+
+async function handleFetchWeather() {
+  const city = (els.weatherCityInput && els.weatherCityInput.value.trim()) || INTEGRATIONS.DEFAULT_WEATHER_CITY || "Bandung";
+  if (els.btnFetchWeather) els.btnFetchWeather.disabled = true;
+  if (els.weatherResult) els.weatherResult.classList.add("hidden");
+  if (els.weatherStatus) {
+    els.weatherStatus.textContent = `Mengambil data cuaca real-time untuk ${city} (wttr.in)...`;
+    els.weatherStatus.classList.remove("hidden");
+  }
+
+  try {
+    let weather;
+    try {
+      weather = await fetchWeatherFromWttr(city);
+    } catch {
+      weather = await fetchWeatherFromOpenMeteo(city);
+    }
+    state.lastWeather = weather;
+    if (els.wTemp) els.wTemp.textContent = `${weather.tempC}°C`;
+    if (els.wHumidity) els.wHumidity.textContent = `${weather.humidity}%`;
+    if (els.wCond) els.wCond.textContent = weather.desc;
+    if (els.wAdvice) {
+      const rawLabel = state.lastResult ? state.lastResult.raw_label : "";
+      els.wAdvice.textContent = buildAgronomyAdvice(rawLabel, weather);
+    }
+    if (els.weatherStatus) els.weatherStatus.classList.add("hidden");
+    if (els.weatherResult) els.weatherResult.classList.remove("hidden");
+  } catch (err) {
+    if (els.weatherStatus) {
+      els.weatherStatus.textContent = `Gagal memuat cuaca: ${err.message}`;
+      els.weatherStatus.classList.remove("hidden");
+    }
+  } finally {
+    if (els.btnFetchWeather) els.btnFetchWeather.disabled = false;
+  }
+}
+
+if (els.btnFetchWeather) {
+  els.btnFetchWeather.addEventListener("click", handleFetchWeather);
+}
+if (els.weatherCityInput) {
+  els.weatherCityInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleFetchWeather();
+    }
+  });
+}
+
+function initIntegrations() {
+  if (INTEGRATIONS.BOTPRESS_CHAT_URL) {
+    loadBotpressUrl(INTEGRATIONS.BOTPRESS_CHAT_URL);
+  }
+  if (els.weatherCityInput && INTEGRATIONS.DEFAULT_WEATHER_CITY) {
+    els.weatherCityInput.value = INTEGRATIONS.DEFAULT_WEATHER_CITY;
+  }
+}
+
+initIntegrations();
 initApp();

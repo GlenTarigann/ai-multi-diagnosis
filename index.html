@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=5" />
+  <link rel="stylesheet" href="./style.css?v=6" />
   <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
 </head>
 <body>
@@ -30,6 +30,12 @@
       <div class="topbar-actions">
         <span id="global-status" class="status-pill status-loading">Memuat model...</span>
         <span class="meta-badge">ONNX · Privasi Lokal</span>
+        <button id="btn-open-assistant" class="btn btn-tiny btn-assistant-top" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+          AI Assistant
+        </button>
       </div>
     </div>
   </header>
@@ -168,6 +174,41 @@
           <p id="interp-summary"></p>
           <p id="interp-rec" class="interp-rec"></p>
         </div>
+
+        <!-- Fitur 3 (Pola Tool Module 35): Konteks Cuaca Agronomi khusus PlantVillage -->
+        <div id="weather-agronomy-card" class="integration-card weather-card hidden">
+          <div class="integration-card-head">
+            <h4>Konteks Cuaca Agronomi</h4>
+            <span class="meta-badge">Tool · wttr.in</span>
+          </div>
+          <div class="weather-input-row">
+            <input id="weather-city-input" class="weather-input" type="text" placeholder="Masukkan kota (mis. Bandung)" />
+            <button id="btn-fetch-weather" class="btn btn-tiny btn-primary" type="button">Cek Cuaca</button>
+          </div>
+          <div id="weather-status" class="muted small">Cek cuaca lokal untuk saran perawatan tanaman yang kontekstual.</div>
+          <div id="weather-result" class="weather-result hidden">
+            <div class="weather-metrics">
+              <div class="weather-metric"><span class="muted small">Suhu</span><strong id="w-temp" class="mono">-</strong></div>
+              <div class="weather-metric"><span class="muted small">Kelembapan</span><strong id="w-humidity" class="mono">-</strong></div>
+              <div class="weather-metric"><span class="muted small">Kondisi</span><strong id="w-cond">-</strong></div>
+            </div>
+            <p id="w-advice" class="weather-advice"></p>
+          </div>
+        </div>
+
+        <!-- Fitur Botpress: Tindak Lanjut Diagnosis -->
+        <div id="followup-actions-card" class="integration-card followup-card">
+          <div class="integration-card-head">
+            <h4>Tindak Lanjut &amp; Konsultasi AI</h4>
+            <span class="meta-badge">Botpress</span>
+          </div>
+          <div class="followup-btn-row single-col">
+            <button id="btn-ask-assistant" class="btn btn-tiny btn-primary" type="button">
+              Tanya AI Assistant tentang Hasil Ini
+            </button>
+          </div>
+          <p id="followup-status" class="followup-status hidden"></p>
+        </div>
       </div>
     </section>
   </main>
@@ -177,6 +218,55 @@
     <span class="muted small">Hasil analisis AI bersifat pendukung keputusan dan bukan pengganti pemeriksaan dokter atau ahli agronomi.</span>
   </footer>
 
-  <script src="./app.js?v=5"></script>
+  <!-- Floating AI Diagnosis Assistant (Botpress Drawer) -->
+  <button id="assistant-fab" class="assistant-fab" type="button" aria-label="Buka AI Diagnosis Assistant">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    </svg>
+    <span>AI Assistant</span>
+  </button>
+
+  <aside id="assistant-drawer" class="assistant-drawer hidden" aria-label="AI Diagnosis Assistant">
+    <div class="assistant-drawer-head">
+      <div>
+        <h3>AI Diagnosis Assistant</h3>
+        <p class="muted small">Asisten interaktif berbasis Botpress</p>
+      </div>
+      <button id="btn-close-assistant" class="btn btn-tiny btn-ghost" type="button" aria-label="Tutup">&times;</button>
+    </div>
+
+    <div id="assistant-context-bar" class="assistant-context-bar hidden">
+      <div class="assistant-context-text">
+        <span class="muted small">Hasil terakhir:</span>
+        <strong id="assistant-context-label">-</strong>
+      </div>
+      <button id="btn-copy-context" class="btn btn-tiny btn-warm-ghost" type="button">Salin Prompt</button>
+    </div>
+
+    <div class="assistant-drawer-body">
+      <iframe
+        id="botpress-iframe"
+        class="botpress-iframe hidden"
+        title="Botpress AI Diagnosis Assistant"
+        allow="microphone"
+      ></iframe>
+
+      <div id="botpress-setup-notice" class="botpress-setup-notice">
+        <div class="botpress-setup-badge">Konfigurasi Botpress</div>
+        <h4>Hubungkan Link Webchat Botpress</h4>
+        <p class="muted small">
+          Paste URL shareable Webchat Botpress (<strong>AI Diagnosis Assistant</strong>) ke file
+          <code>frontend/integrations.js</code> pada variabel <code>BOTPRESS_CHAT_URL</code> agar chatbot tampil permanen di sini.
+        </p>
+        <div class="botpress-preview-form">
+          <input id="botpress-temp-url" class="weather-input" type="url" placeholder="Atau tempel link Botpress sementara untuk preview..." />
+          <button id="btn-load-botpress-temp" class="btn btn-tiny btn-primary" type="button">Muat Chat</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <script src="./integrations.js?v=6"></script>
+  <script src="./app.js?v=6"></script>
 </body>
 </html>
