@@ -27,25 +27,25 @@ const MODEL_META = [
   {
     key: "pneumonia",
     name: "Pneumonia Detection",
-    subtitle: "Chest X-Ray Radiograph",
+    subtitle: "Citra Rontgen Dada",
     task_type: "binary",
-    description: "Deteksi Pneumonia atau paru-paru Normal dari citra Chest X-Ray.",
-    upload_hint: "Unggah gambar Chest X-Ray (JPG, JPEG, atau PNG)",
+    description: "Deteksi Pneumonia atau kondisi paru normal dari citra rontgen dada.",
+    upload_hint: "Unggah citra rontgen dada (JPG, JPEG, atau PNG)",
   },
   {
     key: "diabetic_retinopathy",
     name: "Diabetic Retinopathy",
-    subtitle: "Fundus Retina — 5 Stadium",
+    subtitle: "Fundus Retina (5 Stadium)",
     task_type: "multiclass",
     description: "Klasifikasi 5 stadium keparahan Diabetic Retinopathy dari citra fundus retina.",
-    upload_hint: "Unggah gambar Fundus Retina berwarna (PNG atau JPG)",
+    upload_hint: "Unggah gambar fundus retina berwarna (PNG atau JPG)",
   },
   {
     key: "plantvillage",
     name: "PlantVillage Disease",
-    subtitle: "Penyakit Daun — 38 Kelas",
+    subtitle: "Penyakit Daun (38 Kelas)",
     task_type: "multiclass",
-    description: "Identifikasi 38 kombinasi spesies tanaman & penyakit daun dari foto daun RGB.",
+    description: "Identifikasi 38 kombinasi spesies tanaman dan penyakit daun dari foto daun RGB.",
     upload_hint: "Unggah foto daun tanaman berwarna (JPG atau PNG)",
   },
 ];
@@ -117,22 +117,22 @@ function updatePredictButton() {
 
 function formatLabel(modelKey, rawLabel) {
   if (modelKey === "plantvillage") {
-    return rawLabel.replace("___", " — ").replaceAll("_", " ").trim();
+    return rawLabel.replace("___", ": ").replaceAll("_", " ").trim();
   }
   if (modelKey === "diabetic_retinopathy") {
     const map = {
-      No_DR: "0 - No DR (Sehat)",
-      Mild: "1 - Mild DR (Ringan)",
-      Moderate: "2 - Moderate DR (Sedang)",
-      Severe: "3 - Severe DR (Berat)",
-      Proliferate_DR: "4 - Proliferative DR (Sangat Berat)",
+      No_DR: "Stadium 0: No DR (Sehat)",
+      Mild: "Stadium 1: Mild DR (Ringan)",
+      Moderate: "Stadium 2: Moderate DR (Sedang)",
+      Severe: "Stadium 3: Severe DR (Berat)",
+      Proliferate_DR: "Stadium 4: Proliferative DR (Sangat Berat)",
     };
     return map[rawLabel] || rawLabel;
   }
   if (modelKey === "pneumonia") {
     return rawLabel.toUpperCase() === "PNEUMONIA"
       ? "Pneumonia (Terindikasi Infeksi)"
-      : "Normal (Paru-paru Sehat)";
+      : "Normal (Paru Sehat)";
   }
   return rawLabel;
 }
@@ -144,11 +144,11 @@ function buildInterpretation(modelKey, topLabel, confidence, probsMap) {
       status: isHealthy ? "healthy" : "alert",
       badge: isHealthy ? "Kondisi Normal" : "Terindikasi Pneumonia",
       summary: isHealthy
-        ? "Citra X-Ray tidak menunjukkan indikasi infiltrat pneumonia yang signifikan menurut model CNN."
-        : "Model mendeteksi pola yang konsisten dengan Pneumonia pada citra X-Ray dada.",
+        ? "Citra rontgen dada tidak menunjukkan indikasi infiltrat pneumonia yang signifikan menurut model CNN."
+        : "Model mendeteksi pola yang konsisten dengan Pneumonia pada citra rontgen dada.",
       recommendation: isHealthy
         ? "Tetap konfirmasi dengan dokter atau radiologi bila pasien memiliki gejala klinis."
-        : "Segera lakukan evaluasi klinis dan pemeriksaan lanjutan oleh dokter spesialis paru / radiologi.",
+        : "Segera lakukan evaluasi klinis dan pemeriksaan lanjutan oleh dokter spesialis paru atau radiologi.",
     };
   }
 
@@ -158,9 +158,9 @@ function buildInterpretation(modelKey, topLabel, confidence, probsMap) {
     const notes = {
       No_DR: "Tidak terdeteksi tanda retinopati diabetik pada citra fundus retina.",
       Mild: "Terindikasi stadium ringan (mikroaneurisma awal pada pembuluh darah retina).",
-      Moderate: "Terindikasi stadium sedang (kerusakan/penyumbatan pembuluh darah retina lebih terlihat).",
-      Severe: "Terindikasi stadium berat (banyak pembuluh darah tersumbat, risiko komplikasi tinggi).",
-      Proliferate_DR: "Terindikasi stadium proliferatif / lanjut (pertumbuhan pembuluh darah abnormal yang rapuh).",
+      Moderate: "Terindikasi stadium sedang (kerusakan atau penyumbatan pembuluh darah retina lebih terlihat).",
+      Severe: "Terindikasi stadium berat (banyak pembuluh darah tersumbat dengan risiko komplikasi tinggi).",
+      Proliferate_DR: "Terindikasi stadium proliferatif atau lanjut (pertumbuhan pembuluh darah abnormal yang rapuh).",
     };
     return {
       status: isHealthy ? "healthy" : (topLabel === "Mild" || topLabel === "Moderate" ? "warning" : "alert"),
@@ -182,7 +182,7 @@ function buildInterpretation(modelKey, topLabel, confidence, probsMap) {
   const condition = (parts[1] || topLabel).replaceAll("_", " ");
   return {
     status: isHealthy ? "healthy" : "warning",
-    badge: isHealthy ? `${crop} — Sehat` : `${crop} — ${condition}`,
+    badge: isHealthy ? `${crop} (Sehat)` : `${crop}: ${condition}`,
     summary: isHealthy
       ? `Daun ${crop} terklasifikasi sehat dengan keyakinan ${(confidence * 100).toFixed(1)}%.`
       : `Terdeteksi gejala '${condition}' pada daun ${crop} dengan keyakinan ${(confidence * 100).toFixed(1)}%.`,

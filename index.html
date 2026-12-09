@@ -3,36 +3,33 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Multi-Diagnosis — Project Glen Vian Agus Cahya Tarigan</title>
+  <title>AI Multi Diagnosis | Project Glen Vian Agus Cahya Tarigan</title>
+  <link rel="icon" type="image/png" href="./Favicon.png" />
+  <link rel="apple-touch-icon" href="./Favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=4" />
+  <link rel="stylesheet" href="./style.css?v=5" />
   <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 3v18M3 12h18" />
-            <circle cx="12" cy="12" r="5" />
-          </svg>
-        </div>
+        <img src="./Favicon.png" alt="Logo AI Multi Diagnosis" class="brand-logo-img" />
         <div>
           <div class="brand-eyebrow">Project Glen Vian Agus Cahya Tarigan</div>
-          <h1>AI Multi-Diagnosis</h1>
+          <h1>AI Multi Diagnosis</h1>
         </div>
       </div>
 
       <p class="topbar-tagline">
-        Klasifikasi citra CNN <strong>On-Device</strong> — Pneumonia, Diabetic Retinopathy &amp; Penyakit Daun Tanaman
+        Klasifikasi citra CNN <strong>langsung di browser</strong> untuk Pneumonia, Diabetic Retinopathy, dan Penyakit Daun Tanaman
       </p>
 
       <div class="topbar-actions">
         <span id="global-status" class="status-pill status-loading">Memuat model...</span>
-        <span class="meta-badge">ONNX · Privacy-First</span>
+        <span class="meta-badge">ONNX · Privasi Lokal</span>
       </div>
     </div>
   </header>
@@ -79,7 +76,7 @@
             <p id="active-model-desc" class="muted small">Pilih modul di sebelah kiri.</p>
           </div>
         </div>
-        <span id="active-model-meta" class="meta-badge">—</span>
+        <span id="active-model-meta" class="meta-badge">...</span>
       </div>
 
       <div id="dropzone" class="dropzone" tabindex="0">
@@ -98,7 +95,7 @@
         <div id="preview-wrapper" class="preview-wrapper hidden">
           <img id="image-preview" alt="Preview gambar yang diupload" />
           <div class="preview-caption">
-            <span id="file-name-label">—</span>
+            <span id="file-name-label"></span>
             <button id="btn-clear-file" class="btn btn-tiny btn-warm-ghost" type="button">Ganti Gambar</button>
           </div>
         </div>
@@ -122,7 +119,7 @@
             <p class="muted small">Prediksi kelas &amp; keyakinan model</p>
           </div>
         </div>
-        <span id="inference-time" class="meta-badge hidden">—</span>
+        <span id="inference-time" class="meta-badge hidden"></span>
       </div>
 
       <div id="result-empty" class="result-empty">
@@ -143,10 +140,10 @@
       <div id="result-content" class="result-content hidden">
         <div id="result-hero" class="result-hero">
           <div class="result-hero-top">
-            <span id="result-badge" class="diagnosis-badge">—</span>
-            <span id="result-input-info" class="mono small muted">—</span>
+            <span id="result-badge" class="diagnosis-badge"></span>
+            <span id="result-input-info" class="mono small muted"></span>
           </div>
-          <h3 id="result-label">—</h3>
+          <h3 id="result-label"></h3>
           <div class="confidence-row">
             <span>Tingkat Keyakinan</span>
             <strong id="result-confidence" class="mono">0%</strong>
@@ -157,7 +154,7 @@
         </div>
 
         <div id="extra-metric-box" class="extra-metric hidden">
-          <span id="extra-metric-label">—</span>
+          <span id="extra-metric-label"></span>
           <strong id="extra-metric-value" class="mono">0%</strong>
         </div>
 
@@ -180,6 +177,6 @@
     <span class="muted small">Hasil analisis AI bersifat pendukung keputusan dan bukan pengganti pemeriksaan dokter atau ahli agronomi.</span>
   </footer>
 
-  <script src="./app.js?v=4"></script>
+  <script src="./app.js?v=5"></script>
 </body>
 </html>

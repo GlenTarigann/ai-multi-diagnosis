@@ -87,15 +87,14 @@ body {
   flex-shrink: 0;
 }
 
-.brand-mark {
-  width: 36px;
-  height: 36px;
+.brand-logo-img {
+  width: 38px;
+  height: 38px;
   border-radius: 10px;
-  background: var(--teal);
-  color: var(--ivory);
-  display: grid;
-  place-items: center;
-  box-shadow: 0 4px 12px rgba(47, 108, 128, 0.22);
+  display: block;
+  object-fit: contain;
+  flex-shrink: 0;
+  box-shadow: 0 3px 10px rgba(47, 108, 128, 0.18);
 }
 
 .brand-eyebrow {
